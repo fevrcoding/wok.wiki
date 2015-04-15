@@ -2,4 +2,5 @@ Welcome to the wok wiki!
 
 #Recipes
 
-* [Using Browserify](Recipes/Using-Browserify)
+* [Browserify integration](Recipe-Browserify)
+* [Jade views](Recipe-Jade)
