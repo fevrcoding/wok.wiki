@@ -1,6 +1,6 @@
 Welcome to the wok wiki!
 
-#Recipes
+#Grunt Recipes
 
 * [Browserify integration](Recipe-Browserify)
 * [Jade views](Recipe-Jade)
