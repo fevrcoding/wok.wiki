@@ -2,7 +2,7 @@ Welcome to the WOK wiki!
 
 #Gulp Recipes (legacy version)
 
-* [Webpack + ES6](https://github.com/fevrcoding/wok/wiki/Gulp:-webpack---ES6)
+* [Webpack + ES6](Recipe-webpack-es6)
 
 #Grunt Recipes (legacy version)
 
