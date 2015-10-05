@@ -16,9 +16,13 @@ npm install grunt-browserify grunt-exorcise --save-dev
 1) Create a `browserify.js` file in `build/grunt-tasks` and paste the following boilerplate code:
 
 ```js
+/*jshint node:true */
 module.exports = {
     dev: {
         options: {
+
+            alias: [],
+
             browserifyOptions: {
                 //build sourcemaps
                 debug: true
@@ -26,9 +30,14 @@ module.exports = {
             //delegate to watchify
             watch: true
         },
-        files: {
-            '<%= paths.js %>/application.js': ['<%= paths.assets %>/javascripts/application.js']
-        }
+        files: [
+            {
+                expand: true,
+                cwd: '<%= paths.src.assets %>/',
+                src: '<%= paths.js %>/*.js',
+                dest: '<%= paths.dist.assets %>'
+            }
+        ]
     },
     dist: {
         options: {
@@ -44,12 +53,19 @@ module.exports = {
 2) Create a `exorcise.js` file in `build/grunt-tasks` and paste the following boilerplate code:
 
 ```
+/*jshint node:true */
 module.exports = {
     dev: {
         options: {},
-        files: {
-            '<%= paths.js %>/application.js.map': ['<%= paths.js %>/application.js']
-        }
+        files: [
+            {
+                expand: true,
+                cwd: '<%= paths.dist.assets %>/',
+                src: '<%= paths.js %>/*.js',
+                dest: '<%= paths.dist.assets %>',
+                ext: '.js.map'
+            }
+        ]
     }
 };
 ```
