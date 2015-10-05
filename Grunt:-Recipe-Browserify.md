@@ -1,11 +1,13 @@
 This recipe will guide you to setup [**browserify**](http://browserify.org/) in Wok workflow.   
 Since browserify generates inline sourcemaps, we'll use [**exorcise**](https://www.npmjs.com/package/exorcist) to move them to external files.
 
+**Note: right now watch mode might not work. See [this issue](https://github.com/jmreidy/grunt-browserify/issues/352) for details**
+
 ##Installation and Requirements
 
 Install [grunt-browserify](https://github.com/jmreidy/grunt-browserify) and [grunt-exorcise](https://github.com/mikefrey/grunt-exorcise) plugin:
 
-```
+```bash
 npm install grunt-browserify grunt-exorcise --save-dev
 ```
 
