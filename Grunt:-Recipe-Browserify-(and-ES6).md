@@ -1,6 +1,8 @@
 This recipe will guide you to setup [**browserify**](http://browserify.org/) in Wok workflow.   
 Since browserify generates inline sourcemaps, we'll use [**exorcise**](https://www.npmjs.com/package/exorcist) to move them to external files.
 
+Finally, you may include ES6 support by using **[babel](https://babeljs.io/)** and babelify
+
 **Note: right now watch mode might not work. See [this issue](https://github.com/jmreidy/grunt-browserify/issues/352) for details**
 
 ##Installation and Requirements
@@ -91,3 +93,52 @@ dist:
 ```
 
 5) Enjoy
+
+## Optional: add ES6 Support ([babel](https://babeljs.io/))
+
+1) install babelify
+
+```bash
+npm install babelify --save-dev
+```
+
+2) add a global task's `options` with the following properties in `build/grunt-tasks/browserify.js`
+
+```javascript
+/*jshint node:true */
+module.exports = {
+
+    options: {
+        require: ['babelify/polyfill'],
+
+        transform: [
+            ['babelify', {
+                optional: ['strict'],
+                loose: [
+                    'es6.arrowFunctions',
+                    'es6.blockScoping',
+                    'es6.classes',
+                    'es6.constants',
+                    'es6.forOf',
+                    'es6.modules',
+                    'es6.parameters',
+                    'es6.properties.computed',
+                    'es6.properties.shorthand',
+                    'es6.tailCall',
+                    'es6.templateLiterals',
+                    'es6.regex.unicode',
+                    'es6.regex.sticky'
+                ]
+            }]
+        ],
+    },
+
+    dev: {
+        //...
+    }, 
+
+    dist: {
+        //...
+    },
+};
+```
