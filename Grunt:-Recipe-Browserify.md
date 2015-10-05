@@ -52,7 +52,7 @@ module.exports = {
 
 2) Create a `exorcise.js` file in `build/grunt-tasks` and paste the following boilerplate code:
 
-```
+```javascript
 /*jshint node:true */
 module.exports = {
     dev: {
