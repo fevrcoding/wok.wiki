@@ -218,6 +218,42 @@ You may also want to disable built-in source minification since webpack already 
 })
 ```
 
+## Linting
+
+To enable ES6 linting in eslint:
+
+Install `babel-eslint` package
+
+```
+npm install babel-eslint --save-dev
+```
+
+Edit `.eslintrc` in the project root by adding the following lines:
+
+```JSON
+"parser": "babel-eslint",          // https://github.com/babel/babel-eslint
+"ecmaFeatures": {
+    "arrowFunctions": true,
+    "blockBindings": true,
+    "classes": true,
+    "defaultParams": true,
+    "destructuring": true,
+    "forOf": true,
+    "generators": false,
+    "modules": true,
+    "objectLiteralComputedProperties": true,
+    "objectLiteralDuplicateProperties": false,
+    "objectLiteralShorthandMethods": true,
+    "objectLiteralShorthandProperties": true,
+    "spread": true,
+    "superInFunctions": true,
+    "templateStrings": true,
+    "jsx": false
+},
+```
+
+
+
 ## Caveats
 
 * Hot reloading and webpack-dev-server are not enabled for simplicity.
