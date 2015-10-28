@@ -55,7 +55,7 @@ module.exports = function (gulp, $, options) {
             browserSync = require('browser-sync').get(options.buildHash);
         }
 
-        function doBundle () {
+        function doBundle() {
 
 
             var bundle = b.bundle()
@@ -70,7 +70,7 @@ module.exports = function (gulp, $, options) {
                 .pipe(buffer())
                 .pipe($.sourcemaps.init({loadMaps: true})) // loads map from browserify file
                 .pipe($.sourcemaps.write('./')) // writes .map file
-                .pipe(gulp.dest(destPath))
+                .pipe(gulp.dest(destPath));
 
             if (options.isWatching) {
                 return bundle
@@ -100,7 +100,7 @@ module.exports = function (gulp, $, options) {
         }
 
         b.transform(envify, {
-            NODE_ENV: options.production ? 'production' : 'development',
+            NODE_ENV: options.production ? 'production' : 'development'
         });
 
         b.require('babelify/polyfill');
