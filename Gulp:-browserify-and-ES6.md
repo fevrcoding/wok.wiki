@@ -126,6 +126,7 @@ module.exports = function (gulp, $, options) {
     gulp.task('scripts', function (done) {
 
         var files = glob.sync('*.js', {
+            ignore: '*.{spec,conf}.js',
             cwd: srcPath
         });
 
@@ -141,6 +142,7 @@ module.exports = function (gulp, $, options) {
     gulp.task('scripts:watch', function (done) {
 
         var files = glob.sync('*.js', {
+            ignore: '*.{spec,conf}.js',
             cwd: srcPath
         });
 
