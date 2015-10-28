@@ -51,8 +51,13 @@ module.exports = function (gulp, $, options) {
             entries: [srcPath + '/' + entry]
         }, browserifyOptions);
 
+        if (options.isWatching) {
+            browserSync = require('browser-sync').get(options.buildHash);
+        }
 
         function doBundle () {
+
+
             var bundle = b.bundle()
                 .on('error', function (err) {
                     $.util.log($.util.colors.red('Browserify Error: ') + err);
@@ -65,21 +70,23 @@ module.exports = function (gulp, $, options) {
                 .pipe(buffer())
                 .pipe($.sourcemaps.init({loadMaps: true})) // loads map from browserify file
                 .pipe($.sourcemaps.write('./')) // writes .map file
-                .pipe(gulp.dest(destPath));
+                .pipe(gulp.dest(destPath))
+
+            if (options.isWatching) {
+                return bundle
+                    .pipe($.if(options.livereload, browserSync.stream({match: '**/*.js'})))
+                    .pipe($.notify({ message: 'JS Compiled', onLast: true }));
+            }
+
 
             return bundle;
         }
 
         if (options.isWatching) {
             b = watchify(browserify( _.assign(opts, watchify.args) ));
-            browserSync = require('browser-sync').get(options.buildHash);
 
-            b.on('update', function () {
 
-                return doBundle()
-                    .pipe($.if(options.livereload, browserSync.stream({match: '**/*.js'})))
-                    .pipe($.notify({ message: 'JS Compiled', onLast: true }));
-            }); // on any dep update, runs the bundler
+            b.on('update', doBundle);
 
             b.on('log', function (msg) {
                 $.util.log($.util.colors.green('Bundle ' + entry + ': ' + msg.toString()));
