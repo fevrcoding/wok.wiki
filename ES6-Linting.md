@@ -1,12 +1,12 @@
 To enable ES6 linting with eslint:
 
-Install `eslint`and `babel-eslint` packages globally
+1) Install `eslint`and `babel-eslint` packages globally
 
 ```
 npm install eslint babel-eslint -g
 ```
 
-Edit `.eslintrc` in the project root by adding the following lines:
+2) Edit `.eslintrc` in the project root by adding the following lines:
 
 ```JSON
 "parser": "babel-eslint",          // https://github.com/babel/babel-eslint
@@ -30,4 +30,4 @@ Edit `.eslintrc` in the project root by adding the following lines:
 },
 ```
 
-Install any [needed extension](http://eslint.org/docs/user-guide/integrations#editors) for your IDE of choice.
+3) Install any [needed extension](http://eslint.org/docs/user-guide/integrations#editors) for your IDE of choice.
