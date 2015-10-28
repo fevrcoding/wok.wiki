@@ -188,38 +188,7 @@ gulp.run('scripts:watch');
 
 ## Linting
 
-To enable ES6 linting in eslint:
-
-Install `babel-eslint` package
-
-```
-npm install babel-eslint --save-dev
-```
-
-Edit `.eslintrc` in the project root by adding the following lines:
-
-```JSON
-"parser": "babel-eslint",          // https://github.com/babel/babel-eslint
-"ecmaFeatures": {
-    "arrowFunctions": true,
-    "blockBindings": true,
-    "classes": true,
-    "defaultParams": true,
-    "destructuring": true,
-    "forOf": true,
-    "generators": false,
-    "modules": true,
-    "objectLiteralComputedProperties": true,
-    "objectLiteralDuplicateProperties": false,
-    "objectLiteralShorthandMethods": true,
-    "objectLiteralShorthandProperties": true,
-    "spread": true,
-    "superInFunctions": true,
-    "templateStrings": true,
-    "jsx": false
-},
-```
-
+To enable ES6 linting in eslint follow [this recipe](https://github.com/fevrcoding/wok/wiki/ES6-Linting)
 
 
 ## Caveats
