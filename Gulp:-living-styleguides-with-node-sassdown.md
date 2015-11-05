@@ -5,7 +5,7 @@ This recipe will guide you through the installation and configuration of [node-s
 Install dependencies:
 
 ```bash
-npm install node-sassdown
+npm install node-sassdown --save-dev
 ```
 
 ## Gulp tasks
