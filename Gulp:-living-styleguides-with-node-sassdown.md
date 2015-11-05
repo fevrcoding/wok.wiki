@@ -25,7 +25,7 @@ module.exports = function (gulp, $, options) {
         var destPath = options.paths.dist.root + '/styleguide/';
         
         var opts = {
-            assets: [options.assetsPath('dist.css', '{styleguide,application}.css')]
+            assets: [options.assetsPath('dist.css', '{styleguide,application}.css')],
             excludeMissing: true,
             readme: 'README.md',
             title: 'Living Styleguide',
