@@ -5,8 +5,7 @@ This recipe will guide you through the installation and configuration of [webpac
 Install babel-core, webpack and webpack babel loader
 
 ```
-npm install babel-core babel-loader babel-polyfill babel-preset-es2015 webpack --save-dev
-npm install babel-plugin-transform-runtime --save
+npm install babel-core babel-loader babel-polyfill babel-preset-es2015 babel-runtime babel-plugin-transform-runtime webpack  --save-dev
 ```
 
 ## webpack / Babel configurations
