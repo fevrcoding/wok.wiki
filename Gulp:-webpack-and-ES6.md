@@ -5,7 +5,8 @@ This recipe will guide you through the installation and configuration of [webpac
 Install babel-core, webpack and webpack babel loader
 
 ```
-npm install babel-core babel-loader webpack --save-dev
+npm install babel-core babel-loader babel-polyfill babel-preset-es2015 webpack --save-dev
+npm install babel-plugin-transform-runtime --save
 ```
 
 ## webpack / Babel configurations
@@ -16,17 +17,15 @@ Create a `webpack.conf.js` file under `build/gulp-config` folder and paste the f
 module.exports = function (options) {
 
     var path = require('path'),
-        _ = require('lodash'),
         webpack = require('webpack');
 
     var cwd = path.join(process.cwd(), options.assetsPath('src.js')),
         destPath = path.join(options.assetsPath('dist.js'));
 
-    var webpackConfig = {
+    return {
         context: cwd,
         entry: {
-            //prepend polyfill to enable ES6 new features
-            application: ['babel-core/polyfill', './application.js']
+            application: ['babel-polyfill', './application.js']
         },
         output: {
             path: path.join(process.cwd(), destPath),
@@ -45,56 +44,23 @@ module.exports = function (options) {
                     exclude: /(node_modules|assets\/vendors)/,
                     loader: 'babel-loader',
                     query: {
-                        optional: ['strict'],
-                        loose: [
-                            'es6.arrowFunctions',
-                            'es6.blockScoping',
-                            'es6.classes',
-                            'es6.constants',
-                            'es6.forOf',
-                            'es6.modules',
-                            'es6.parameters',
-                            'es6.properties.computed',
-                            'es6.properties.shorthand',
-                            'es6.tailCall',
-                            'es6.templateLiterals',
-                            'es6.regex.unicode',
-                            'es6.regex.sticky'
+                        cacheDirectory: true,
+                        presets: [
+                            'es2015'
+                        ],
+                        plugins: [
+                            'transform-runtime'
                         ]
                     }
                 }
             ]
         }
     };
-
-
-    if (!options.production) {
-        webpackConfig.devtool = '#source-map';
-        webpackConfig.debug = true;
-    } else {
-        webpackConfig.plugins.push(
-            new webpack.optimize.DedupePlugin(),
-            new webpack.optimize.UglifyJsPlugin({
-                sourceMap: false,
-                compressor: {
-                    screw_ie8: true,
-                    warnings: false
-                }
-            }),
-            new webpack.BannerPlugin(
-                _.template(options.banners.application)(options),
-                {entryOnly: true, raw: true}
-            )
-        );
-    }
-
-
-    return webpackConfig;
 };
 ```
 
 **Note:** the `entry` property should be populated manually by adding application entry points. 
-Always remember to prepend `babel-core/polyfill` file to your bundles in order to enable ES6 feature.
+Always remember to prepend `babel-polyfill` file to your bundles in order to enable ES6 feature.
 
 ## Gulp tasks
 
@@ -112,74 +78,109 @@ module.exports = function (gulp, $, options) {
         path = require('path'),
         webpack = require('webpack');
 
+    var webpackConfig = require('../gulp-config/webpack.conf')(options);
 
-    function statsLog(stats) {
-        $.util.log((stats || {}).toString({
-            colors: $.util.colors.supportsColor,
-            hash: false,
-            timings: false,
-            chunks: false,
-            chunkModules: false,
-            modules: false,
-            children: true,
-            version: true,
-            cached: false,
-            cachedAssets: false,
-            reasons: false,
-            source: false,
-            errorDetails: false
-        }));
-    }
+    function compilerTask(callback) {
 
+        var callingDone = false;
 
-    gulp.task('scripts', function (done) {
+        if (options.isWatching) {
+            webpackConfig.watch = true;
+        }
 
-        var webpackConfig = require('../gulp-config/webpack.conf')(options);
-
-        webpack(webpackConfig, function (err, stats) {
-
-            if (err) {
-                done(err);
-                return err;
-            }
-
-            statsLog(stats);
-            done();
-        });
-    });
-
-
-    gulp.task('scripts:watch', function (done) {
-        var webpackConfig = require('../gulp-config/webpack.conf')(options),
-            browserSync = require('browser-sync').get(options.buildHash),
-            notifier = $.notify({message: 'Scripts Compiled'}),
-            callingDone = false;
-
-        webpackConfig.watch = true;
+        if (!options.production) {
+            webpackConfig.devtool = '#source-map';
+            webpackConfig.debug = true;
+        } else {
+            webpackConfig.plugins.push(
+                new webpack.optimize.DedupePlugin(),
+                new webpack.optimize.UglifyJsPlugin({
+                    sourceMap: false,
+                    compressor: {
+                        screw_ie8: true,
+                        warnings: false
+                    }
+                }),
+                new webpack.BannerPlugin(
+                    _.template(options.banners.application)(options),
+                    {entryOnly: true, raw: true}
+                )
+            );
+        }
 
         webpack(webpackConfig, function (err, stats) {
-            if (err) {
-                done(err);
-            }
+
             if (callingDone) {
                 return;
             }
-            callingDone = true;
-            setTimeout(function () {
-                callingDone = false;
-            }, 1000);
+            // Debounce output a little for when in watch mode
+            if (options.isWatching) {
+                callingDone = true;
+                setTimeout(function () {
+                    callingDone = false;
+                }, 1000);
+            }
 
-            statsLog(stats);
+            $.util.log((stats || {}).toString({
+                colors: $.util.colors.supportsColor,
+                hash: false,
+                timings: false,
+                chunks: false,
+                chunkModules: false,
+                modules: false,
+                children: true,
+                version: true,
+                cached: false,
+                cachedAssets: false,
+                reasons: false,
+                source: false,
+                errorDetails: false
+            }));
 
-            notifier.write('completed');
-            browserSync.reload();
+            if (err) {
+                throw new $.util.PluginError('webpack', err);
+            }
+
+            if (typeof callback === 'function') {
+                if (stats && stats.hasErrors()) {
+                    callback(true);
+                } else {
+                    callback();
+                }
+            }
         });
+    }
 
-        process.on('exit', function () {
-            done();
-        });
-
+    gulp.task('scripts', function (done) {
+        compilerTask(done);
     });
+
+    gulp.task('scripts:watch', function (done) {
+
+        var notifier = $.notify({message: 'Scripts Compiled'}),
+            browserSync = require('browser-sync').get(options.buildHash);
+
+        notifier.on('error', $.notify.onError({
+            message: 'Error: <%= error.message %>'
+        }));
+
+        //force watching
+        if (!options.isWatching) {
+            options.isWatching = true;
+        }
+
+        compilerTask(function (err) {
+            if (err) {
+                notifier.emit('error', new Error('Compilation error!'));
+            } else {
+                notifier.write('Scripts Compiled');
+                browserSync.reload();
+            }
+
+        });
+    });
+
+    return compilerTask;
 };
 ```
 
