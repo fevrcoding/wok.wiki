@@ -6,7 +6,7 @@ Install babel polyfills, core, and webpack and its babel loader
 
 ```
 npm install babel-polyfill babel-runtime  --save
-npm install babel-core babel-loader babel-preset-es2015 babel-plugin-transform-runtime webpack  --save-dev
+npm install babel-core babel-loader babel-preset-es2015 babel-plugin-transform-runtime webpack imports-loader  --save-dev
 ```
 
 ## webpack / Babel configurations
@@ -34,11 +34,19 @@ module.exports = function (options) {
         },
         plugins: [
             new webpack.DefinePlugin({
-                'PRODUCTION': options.production
+                'PRODUCTION': options.production,
+                'process.env': {
+                    'NODE_ENV': JSON.stringify(options.production ? 'production' : 'development'),
+                }
             })
         ],
         module: {
             loaders: [
+                {
+                    test: /\.js$/,
+                    include: /(node_modules|assets\/vendors)/,
+                    loader: 'imports?define=>false'
+                }, {
                 {
                     test: /\.js$/,
                     exclude: /(node_modules|assets\/vendors)/,
@@ -59,8 +67,11 @@ module.exports = function (options) {
 };
 ```
 
-**Note:** the `entry` property should be populated manually by adding application entry points. 
-Always remember to prepend `babel-polyfill` file to your bundles in order to enable ES6 feature.
+**Notes:** 
+
+* the `entry` property should be populated manually by adding application entry points. Always remember to prepend `babel-polyfill` file to your bundles in order to enable ES6 feature.
+
+* application source files are loaded by the babel-loader, while dependencies are loaded by [imports-loader](https://github.com/webpack/imports-loader) with disabled AMD support.
 
 ## Gulp tasks
 
