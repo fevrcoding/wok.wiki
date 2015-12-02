@@ -47,7 +47,6 @@ module.exports = function (options) {
                     include: /(node_modules|assets\/vendors)/,
                     loader: 'imports?define=>false'
                 }, {
-                {
                     test: /\.js$/,
                     exclude: /(node_modules|assets\/vendors)/,
                     loader: 'babel-loader',
