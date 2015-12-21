@@ -5,8 +5,8 @@ This recipe will guide you through the installation and configuration of [webpac
 Install babel polyfills, core, and webpack and its babel loader
 
 ```
-npm install babel-polyfill babel-runtime  --save
-npm install babel-core babel-loader babel-preset-es2015 babel-plugin-transform-runtime webpack imports-loader  --save-dev
+npm install babel-polyfill babel-plugin-external-helpers-2  --save
+npm install babel-core babel-loader babel-preset-es2015-loose webpack imports-loader  --save-dev
 ```
 
 ## webpack / Babel configurations
@@ -17,13 +17,43 @@ Create a `webpack.conf.js` file under `build/gulp-config` folder and paste the f
 module.exports = function (options) {
 
     var path = require('path'),
+        _ = require('lodash'),
         webpack = require('webpack');
 
-    var cwd = path.join(process.cwd(), options.assetsPath('src.js')),
-        destPath = path.join(options.assetsPath('dist.js'));
+    var srcPath = path.join(process.cwd(), options.assetsPath('src.js')),
+        destPath = path.join(options.assetsPath('dist.js')),
+        plugins = [];
+
+    plugins.push(
+        new webpack.NoErrorsPlugin(),
+        new webpack.DefinePlugin({
+            'PRODUCTION': options.production,
+            'process.env': {
+                'NODE_ENV': JSON.stringify(options.production ? 'production' : 'development')
+            }
+        })
+    );
+
+    if (options.production) {
+        plugins.push(
+            new webpack.optimize.OccurenceOrderPlugin(),
+            new webpack.optimize.DedupePlugin(),
+            new webpack.optimize.UglifyJsPlugin({
+                sourceMap: false,
+                compressor: {
+                    screw_ie8: true,
+                    warnings: false
+                }
+            }),
+            new webpack.BannerPlugin(
+                _.template(options.banners.application)(options),
+                {entryOnly: true, raw: true}
+            )
+        );
+    }
 
     return {
-        context: cwd,
+        context: srcPath,
         entry: {
             application: ['babel-polyfill', './application.js']
         },
@@ -32,38 +62,44 @@ module.exports = function (options) {
             publicPath: destPath.replace(options.paths.dist.root, '').replace(/\\/g, '/') + '/',
             filename: '[name].js'
         },
-        plugins: [
-            new webpack.DefinePlugin({
-                'PRODUCTION': options.production,
-                'process.env': {
-                    'NODE_ENV': JSON.stringify(options.production ? 'production' : 'development'),
-                }
-            })
-        ],
+        watch: !!options.isWatching,
+        devtool: (options.production ? null : '#source-map'),
+        debug: (options.production === false),
+        plugins: plugins,
         module: {
             loaders: [
                 {
                     test: /\.js$/,
-                    include: /(node_modules|assets\/vendors)/,
+                    include: /(node_modules|vendors)/,
                     loader: 'imports?define=>false'
                 }, {
                     test: /\.js$/,
-                    exclude: /(node_modules|assets\/vendors)/,
+                    exclude: /(node_modules|vendors)/,
                     loader: 'babel-loader',
                     query: {
-                        cacheDirectory: true,
-                        presets: [
-                            'es2015'
-                        ],
-                        plugins: [
-                            'transform-runtime'
-                        ]
+                        cacheDirectory: true
                     }
                 }
             ]
         }
     };
 };
+```
+
+Next, create a `.babelrc` file in the project root and paste in these lines:
+
+```
+{
+    "presets": [
+        "es2015-loose",
+    ],
+    "env": {
+        "production": {
+            "plugins": ["external-helpers-2"]
+        }
+    }
+}
+
 ```
 
 **Notes:** 
@@ -82,43 +118,20 @@ Replace existing `build/gulp-tasks/scripts.js` contents with:
  * ===============================
  */
 
-module.exports = function (gulp, $, options) {
+
+function compilerTask(gulp, $, options) {
 
     var _ = require('lodash'),
-        path = require('path'),
         webpack = require('webpack');
 
     var webpackConfig = require('../gulp-config/webpack.conf')(options);
 
-    function compilerTask(callback) {
+    return function _compilerTask(callback, opts) {
 
-        var callingDone = false;
+        var callingDone = false,
+            config = _.defaults(opts || {}, webpackConfig);
 
-        if (options.isWatching) {
-            webpackConfig.watch = true;
-        }
-
-        if (!options.production) {
-            webpackConfig.devtool = '#source-map';
-            webpackConfig.debug = true;
-        } else {
-            webpackConfig.plugins.push(
-                new webpack.optimize.DedupePlugin(),
-                new webpack.optimize.UglifyJsPlugin({
-                    sourceMap: false,
-                    compressor: {
-                        screw_ie8: true,
-                        warnings: false
-                    }
-                }),
-                new webpack.BannerPlugin(
-                    _.template(options.banners.application)(options),
-                    {entryOnly: true, raw: true}
-                )
-            );
-        }
-
-        webpack(webpackConfig, function (err, stats) {
+        webpack(config, function (err, stats) {
 
             if (callingDone) {
                 return;
@@ -155,19 +168,30 @@ module.exports = function (gulp, $, options) {
                 if (stats && stats.hasErrors()) {
                     callback(true);
                 } else {
-                    callback();
+                    var assets = stats.toJson().assets.filter(function (asset) {
+                        return asset.emitted === true;
+                    }).map(function (asset) {
+                        return asset.name;
+                    });
+                    callback(null, assets);
                 }
             }
         });
-    }
+    };
+}
+
+module.exports = function (gulp, $, options) {
 
     gulp.task('scripts', function (done) {
-        compilerTask(done);
+        //lazy init
+        var webpackCompiler = compilerTask(gulp, $, options);
+        webpackCompiler(done);
     });
 
     gulp.task('scripts:watch', function (done) {
 
         var notifier = $.notify({message: 'Scripts Compiled'}),
+            webpackCompiler = compilerTask(gulp, $, options),
             browserSync = require('browser-sync').get(options.buildHash);
 
         notifier.on('error', $.notify.onError({
@@ -179,7 +203,7 @@ module.exports = function (gulp, $, options) {
             options.isWatching = true;
         }
 
-        compilerTask(function (err) {
+        webpackCompiler(function (err/*, assets*/) {
             if (err) {
                 notifier.emit('error', new Error('Compilation error!'));
             } else {
@@ -187,11 +211,14 @@ module.exports = function (gulp, $, options) {
                 browserSync.reload();
             }
 
+        }, {
+            watch: true
         });
     });
-
-    return compilerTask;
 };
+
+
+module.exports.compilerTask = compilerTask;
 ```
 
 This will register two tasks:
