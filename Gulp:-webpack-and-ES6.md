@@ -88,7 +88,7 @@ module.exports = function (options) {
 
 Next, create a `.babelrc` file in the project root and paste in these lines:
 
-```
+```JSON
 {
     "presets": [
         "es2015-loose",
