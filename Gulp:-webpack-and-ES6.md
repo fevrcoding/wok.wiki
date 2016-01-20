@@ -6,7 +6,7 @@ Install babel polyfills, core, and webpack and its babel loader
 
 ```
 npm install babel-polyfill --save
-npm install babel-core babel-loader babel-plugin-external-helpers-2 babel-preset-es2015-loose webpack imports-loader  --save-dev
+npm install babel-core babel-loader babel-plugin-external-helpers babel-preset-es2015-loose webpack imports-loader  --save-dev
 ```
 
 ## webpack / Babel configurations
