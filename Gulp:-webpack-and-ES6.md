@@ -5,8 +5,8 @@ This recipe will guide you through the installation and configuration of [webpac
 Install babel polyfills, core, and webpack and its babel loader
 
 ```
-npm install babel-polyfill babel-plugin-external-helpers-2  --save
-npm install babel-core babel-loader babel-preset-es2015-loose webpack imports-loader  --save-dev
+npm install babel-polyfill --save
+npm install babel-core babel-loader babel-plugin-external-helpers-2 babel-preset-es2015-loose webpack imports-loader  --save-dev
 ```
 
 ## webpack / Babel configurations
@@ -39,7 +39,7 @@ module.exports = function (options) {
             new webpack.optimize.OccurenceOrderPlugin(),
             new webpack.optimize.DedupePlugin(),
             new webpack.optimize.UglifyJsPlugin({
-                sourceMap: false,
+                sourceMap: true,
                 compressor: {
                     screw_ie8: true,
                     warnings: false
@@ -63,7 +63,7 @@ module.exports = function (options) {
             filename: '[name].js'
         },
         watch: !!options.isWatching,
-        devtool: (options.production ? null : '#source-map'),
+        devtool: (options.production ? '#source-map' : '#inline-source-map'),
         debug: (options.production === false),
         plugins: plugins,
         module: {
@@ -263,4 +263,4 @@ To enable ES6 linting in eslint follow [this recipe](https://github.com/fevrcodi
 ## Caveats
 
 * Hot reloading and webpack-dev-server are not enabled for simplicity.
-* This configuration uses external sourcemaps in for development, since that's the most stable and cross browser output for debugging.
+* This configuration uses inline sourcemaps for development and external sourcemaps in production.
