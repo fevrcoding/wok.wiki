@@ -17,7 +17,7 @@ npm install eslint babel-eslint -g
         "es6": true
     },
 
-    "parser": "babel-eslint",          // https://github.com/babel/babel-eslint
+    "parser": "babel-eslint",        
 
     "parserOptions": {
         "ecmaVersion": 6,
