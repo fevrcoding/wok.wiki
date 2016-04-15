@@ -42,11 +42,8 @@ npm install eslint babel-eslint -g
     },
 
     "rules": {
-        /**
-         * ES6
-         */
-        "no-var": 0,                     // http://eslint.org/docs/rules/no-var
-        "prefer-const": 0                // http://eslint.org/docs/rules/prefer-const
+        "no-var": 0,                     
+        "prefer-const": 0              
     }
 }
 ```
