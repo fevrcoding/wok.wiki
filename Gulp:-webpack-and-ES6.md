@@ -5,8 +5,8 @@ This recipe will guide you through the installation and configuration of [webpac
 Install babel polyfills, core, and webpack and its babel loader
 
 ```
-npm install babel-polyfill --save
-npm install babel-core babel-loader babel-preset-es2015-loose webpack imports-loader  --save-dev
+npm install babel-core babel-loader  babel-plugin-transform-runtime babel-preset-es2015 babel-preset-es2015-loose webpack json-loader --save-dev
+npm install babel-runtime babel-polyfill --save 
 ```
 
 ## webpack / Babel configurations
@@ -54,33 +54,35 @@ module.exports = function (options) {
 
     return {
         context: srcPath,
-        entry: {
-            application: ['babel-polyfill', './application.js']
-        },
+        entry: {},
         output: {
             path: path.join(process.cwd(), destPath),
             publicPath: destPath.replace(options.paths.dist.root, '').replace(/\\/g, '/') + '/',
             filename: '[name].js'
         },
         watch: !!options.isWatching,
-        devtool: (options.production ? '#source-map' : '#inline-source-map'),
+        devtool: (options.production ? '#source-map' : '#cheap-module-source-map'),
         debug: (options.production === false),
         plugins: plugins,
         module: {
             loaders: [
                 {
                     test: /\.js$/,
-                    include: /(node_modules|vendors)/,
-                    loader: 'imports?define=>false'
-                }, {
-                    test: /\.js$/,
-                    exclude: /(node_modules|vendors)/,
+                    //exclude: /(node_modules|vendors)/,
+                    include: [srcPath],
                     loader: 'babel-loader',
                     query: {
                         cacheDirectory: true
                     }
+                }, {
+                    test: /\.json$/,
+                    exclude: /(node_modules|vendors)/,
+                    loader: 'json-loader'
                 }
             ]
+        },
+        resolve: {
+            modulesDirectories: ['node_modules', options.assetsPath('src.vendors')]
         }
     };
 };
@@ -91,17 +93,19 @@ Next, create a `.babelrc` file in the project root and paste in these lines:
 ```JSON
 {
     "presets": [
-        "es2015-loose",
+        "es2015-loose"
+    ],
+    "plugins" : [
+        ["transform-runtime", {"polyfill": false, "regenerator": false }]
     ]
 }
-
 ```
 
 **Notes:** 
 
-* the `entry` property should be populated manually by adding application entry points. Always remember to prepend `babel-polyfill` file to your bundles in order to enable ES6 feature.
+* the `entry` property will be automatically populated with every top level JavaScript file into the `application/assets/javascripts` folder.
 
-* application source files are loaded by the babel-loader, while dependencies are loaded by [imports-loader](https://github.com/webpack/imports-loader) with disabled AMD support.
+* application source files are loaded by the babel-loader.
 
 ## Gulp tasks
 
@@ -113,81 +117,94 @@ Replace existing `build/gulp-tasks/scripts.js` contents with:
  * ===============================
  */
 
-
-function compilerTask(gulp, $, options) {
-
-    var _ = require('lodash'),
-        webpack = require('webpack');
-
-    var webpackConfig = require('../gulp-config/webpack.conf')(options);
-
-    return function _compilerTask(callback, opts) {
-
-        var callingDone = false,
-            config = _.defaults(opts || {}, webpackConfig);
-
-        webpack(config, function (err, stats) {
-
-            if (callingDone) {
-                return;
-            }
-            // Debounce output a little for when in watch mode
-            if (options.isWatching) {
-                callingDone = true;
-                setTimeout(function () {
-                    callingDone = false;
-                }, 1000);
-            }
-
-            $.util.log((stats || {}).toString({
-                colors: $.util.colors.supportsColor,
-                hash: false,
-                timings: false,
-                chunks: false,
-                chunkModules: false,
-                modules: false,
-                children: true,
-                version: true,
-                cached: false,
-                cachedAssets: false,
-                reasons: false,
-                source: false,
-                errorDetails: false
-            }));
-
-            if (err) {
-                throw new $.util.PluginError('webpack', err);
-            }
-
-            if (typeof callback === 'function') {
-                if (stats && stats.hasErrors()) {
-                    callback(true);
-                } else {
-                    var assets = stats.toJson().assets.filter(function (asset) {
-                        return asset.emitted === true;
-                    }).map(function (asset) {
-                        return asset.name;
-                    });
-                    callback(null, assets);
-                }
-            }
-        });
-    };
-}
-
 module.exports = function (gulp, $, options) {
 
+    var path = require('path'),
+        _ = require('lodash'),
+        webpackConfigDefault = require('../gulp-config/webpack.conf')(options),
+        webpack = require('webpack'),
+        webpackConfig,
+        compiler;
+
+    function getEntryPoints(cwd) {
+        var entryObj = {};
+
+        require('glob').sync('./*.js', {
+            cwd: cwd
+        }).forEach(function (filepath) {
+            var entryId = path.basename(filepath, '.js');
+            entryObj[entryId] = ['babel-polyfill', filepath];
+        });
+
+        return entryObj;
+    }
+
+
+    function compilerCallback(err, stats) {
+
+        $.util.log((stats || {}).toString({
+            colors: $.util.colors.supportsColor,
+            hash: false,
+            timings: false,
+            chunks: false,
+            chunkModules: false,
+            modules: false,
+            children: true,
+            version: true,
+            cached: false,
+            cachedAssets: false,
+            reasons: false,
+            source: false,
+            errorDetails: false
+        }));
+
+        if (err) {
+            throw new $.util.PluginError('webpack', err);
+        }
+    }
+
+    webpackConfig = _.assign({}, webpackConfigDefault);
+    webpackConfig.entry = _.assign({}, webpackConfigDefault.entry, getEntryPoints(webpackConfigDefault.context));
+
+
+    compiler = webpack(webpackConfig);
+
+
     gulp.task('scripts', function (done) {
-        //lazy init
-        var webpackCompiler = compilerTask(gulp, $, options);
-        webpackCompiler(done);
+        compiler.run(function (err, stats) {
+            compilerCallback(err, stats);
+            if (stats && stats.hasErrors()) {
+                done('Error compiling');
+            } else {
+                done();
+            }
+        });
     });
 
     gulp.task('scripts:watch', function (done) {
 
         var notifier = $.notify({message: 'Scripts Compiled'}),
-            webpackCompiler = compilerTask(gulp, $, options),
-            browserSync = require('browser-sync').get(options.buildHash);
+            bs = require('browser-sync'),
+            del = require('del'),
+            browserSync = bs.has(options.buildHash) ? bs.get(options.buildHash) : null,
+            watcher;
+
+
+        function createWatcher(webpackCompiler) {
+            return webpackCompiler.watch({
+                aggregateTimeout: 200,
+                poll: false
+            }, function (err, stats) {
+                compilerCallback(err, stats);
+                if (stats && stats.hasErrors()) {
+                    notifier.emit('error', new Error('Compilation error!'));
+                } else {
+                    notifier.write('Scripts Compiled');
+                    browserSync && browserSync.reload();
+                }
+            });
+        }
+
 
         notifier.on('error', $.notify.onError({
             message: 'Error: <%= error.message %>'
@@ -198,28 +215,42 @@ module.exports = function (gulp, $, options) {
             options.isWatching = true;
         }
 
-        webpackCompiler(function (err/*, assets*/) {
-            if (err) {
-                notifier.emit('error', new Error('Compilation error!'));
-            } else {
-                notifier.write('Scripts Compiled');
-                browserSync.reload();
+        watcher = createWatcher(compiler);
+
+        process.on('exit', function () {
+            watcher.close(done);
+        });
+
+
+        gulp.watch('*.js', {cwd: webpackConfig.context}, function (event) {
+            var filePathFromSrc;
+
+            //also delete removed entry point
+            if (event.type === 'deleted') {
+                filePathFromSrc = path.relative(options.assetsPath('src.js'), event.path);
+                del.sync(path.resolve(options.assetsPath('dist.js'), filePathFromSrc));
+                //also external sourcemap
+                del.sync(path.resolve(options.assetsPath('dist.js'), filePathFromSrc + '.map'));
             }
 
-        }, {
-            watch: true
+            if (event.type === 'added' || event.type === 'deleted') {
+                //update entry point list and restart
+                watcher.close();
+                webpackConfig.entry = _.assign({}, webpackConfigDefault.entry, getEntryPoints(webpackConfig.context));
+                compiler = webpack(webpackConfig);
+                watcher = createWatcher(compiler);
+            }
+
         });
+
     });
 };
-
-
-module.exports.compilerTask = compilerTask;
 ```
 
 This will register two tasks:
 
 * `gulp scripts`: one time script compilation
-* `gulp scripts:watch`: launch webpack in watch mode and live-reload browser on change
+* `gulp scripts:watch`: launch webpack in watch mode and live-reload browser on change. Will also watch for added / removed entry points
 
 ## Workflow integration
 
@@ -258,4 +289,3 @@ To enable ES6 linting in eslint follow [this recipe](https://github.com/fevrcodi
 ## Caveats
 
 * Hot reloading and webpack-dev-server are not enabled for simplicity.
-* This configuration uses inline sourcemaps for development and external sourcemaps in production.
