@@ -2,10 +2,10 @@ This recipe will guide you through the installation and configuration of [webpac
 
 ## Installation and Requirements
 
-Install babel polyfills, core, and webpack and its babel loader
+Install babel polyfill, core, and webpack and its babel loader
 
 ```
-npm install babel-core babel-loader  babel-plugin-transform-runtime babel-preset-es2015 babel-preset-es2015-loose webpack json-loader --save-dev
+npm install babel-core babel-loader  babel-plugin-transform-runtime babel-preset-es2015 webpack json-loader --save-dev
 npm install babel-runtime babel-polyfill --save 
 ```
 
@@ -93,7 +93,7 @@ Next, create a `.babelrc` file in the project root and paste in these lines:
 ```JSON
 {
     "presets": [
-        "es2015-loose"
+        ["es2015", {"loose": true, "modules": "commonjs"}]
     ],
     "plugins" : [
         ["transform-runtime", {"polyfill": false, "regenerator": false }]
@@ -133,7 +133,7 @@ module.exports = function (gulp, $, options) {
             cwd: cwd
         }).forEach(function (filepath) {
             var entryId = path.basename(filepath, '.js');
-            entryObj[entryId] = ['babel-polyfill', filepath];
+            entryObj[entryId] = [filepath];
         });
 
         return entryObj;
@@ -252,6 +252,15 @@ This will register two tasks:
 * `gulp scripts`: one time script compilation
 * `gulp scripts:watch`: launch webpack in watch mode and live-reload browser on change. Will also watch for added / removed entry points
 
+## ES2015 support
+
+To polyfill unsupported ES2015 features you need to include at the top of the first encountered entry point the `babel-polyfill` file.
+
+```js
+//line 1 in application.js
+import 'babel-polyfill';
+``` 
+
 ## Workflow integration
 
 Open `build/gulp-tasks/serve.js` and replace these lines:
@@ -269,17 +278,11 @@ with these line:
 gulp.run('scripts:watch');
 ```
 
-You may also want to disable built-in source minification since webpack already does it for you. To do so edit `build/gulp-tasks/views.js` and remove the following lines (around line 60):
+You may also want to disable built-in source minification since webpack already does it for you. To do so edit `build/gulp-tasks/views.js` and remove the following lines (around line 88):
 
 ```JavaScript
-.pipe(function () {
-    return jsFilter;
-})
 .pipe($.uglify, {preserveComments: 'license'})
 .pipe($.header, options.banners.application, {pkg: options.pkg})
-.pipe(function () {
-    return jsFilter.restore;
-})
 ```
 
 ## Linting
