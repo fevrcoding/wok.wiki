@@ -285,10 +285,6 @@ You may also want to disable built-in source minification since webpack already 
 .pipe($.header, options.banners.application, {pkg: options.pkg})
 ```
 
-## Linting
-
-To enable ES6 linting in eslint follow [this recipe](https://github.com/fevrcoding/wok/wiki/ES6-Linting)
-
 ## Caveats
 
 * Hot reloading and webpack-dev-server are not enabled for simplicity.
