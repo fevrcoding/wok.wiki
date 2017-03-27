@@ -5,9 +5,11 @@ This recipe will guide you through the installation and configuration of [webpac
 Install babel polyfill, core, and webpack and its babel loader
 
 ```
-npm install babel-core babel-loader  babel-plugin-transform-runtime babel-preset-es2015 webpack json-loader --save-dev
-npm install babel-runtime babel-polyfill --save 
+yarn add babel-core babel-loader  babel-plugin-transform-runtime babel-preset-es2015 webpack json-loader --save-dev
+yarn add babel-runtime babel-polyfill --save 
 ```
+
+**Note:** you may replace `yarn add` with `npm install`.
 
 ## webpack / Babel configurations
 
