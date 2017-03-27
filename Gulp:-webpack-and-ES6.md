@@ -1,4 +1,4 @@
-This recipe will guide you through the installation and configuration of [webpack](https://webpack.github.io/docs/) and [Babel](https://babeljs.io/) (ES6) in the WOK workflow
+This recipe will guide you through the installation and configuration of [webpack2](https://webpack.js.org/) and [Babel](https://babeljs.io/) (ES6) in the WOK workflow
 
 ## Installation and Requirements
 
@@ -14,41 +14,46 @@ npm install babel-runtime babel-polyfill --save
 Create a `webpack.conf.js` file under `build/gulp-config` folder and paste the following code:
 
 ```JavaScript
-module.exports = function (options) {
+module.exports = (options) => {
 
-    var path = require('path'),
-        _ = require('lodash'),
-        webpack = require('webpack');
+    const path = require('path');
+    const paths = require('./paths');
+    const template = require('lodash/template');
+    const webpack = require('webpack');
 
-    var srcPath = path.join(process.cwd(), options.assetsPath('src.js')),
-        destPath = path.join(options.assetsPath('dist.js')),
-        plugins = [];
+    const srcPath = paths.toAbsPath('src.assets');
+    const destPath = paths.toPath('dist.assets');
+    const plugins = [];
 
     plugins.push(
-        new webpack.NoErrorsPlugin(),
+        new webpack.NoEmitOnErrorsPlugin(),
         new webpack.DefinePlugin({
-            'PRODUCTION': options.production,
+            __PRODUCTION__: options.production,
+            __TARGET__: JSON.stringify(options.target),
+            __TARGET_HOST__: JSON.stringify(options.getDeployTarget(options.target) || {}),
             'process.env': {
-                'NODE_ENV': JSON.stringify(options.production ? 'production' : 'development')
+                'NODE_ENV': JSON.stringify(options.production ? 'production' : 'development') //eslint-disable-line quote-props
             }
         })
     );
 
     if (options.production) {
         plugins.push(
-            new webpack.optimize.OccurenceOrderPlugin(),
-            new webpack.optimize.DedupePlugin(),
+            new webpack.LoaderOptionsPlugin({
+                minimize: true
+            }),
             new webpack.optimize.UglifyJsPlugin({
                 sourceMap: true,
                 compressor: {
-                    screw_ie8: true,
+                    screw_ie8: true, //eslint-disable-line camelcase
                     warnings: false
                 }
             }),
-            new webpack.BannerPlugin(
-                _.template(options.banners.application)(options),
-                {entryOnly: true, raw: true}
-            )
+            new webpack.BannerPlugin({
+                banner: template(options.banners.application)(options),
+                entryOnly: true,
+                raw: true
+            })
         );
     }
 
@@ -57,21 +62,29 @@ module.exports = function (options) {
         entry: {},
         output: {
             path: path.join(process.cwd(), destPath),
-            publicPath: destPath.replace(options.paths.dist.root, '').replace(/\\/g, '/') + '/',
-            filename: '[name].js'
+            publicPath: destPath.replace(paths.toPath('dist.root'), '').replace(/\\/g, '/') + '/',
+            filename: `${paths.get('js')}/[name].js`
         },
         watch: !!options.isWatching,
         devtool: (options.production ? '#source-map' : '#cheap-module-source-map'),
-        debug: (options.production === false),
-        plugins: plugins,
+        plugins,
+        target: 'web',
+        performance: {
+            hints: false
+        },
+        node: {
+            fs: 'empty'
+        },
         module: {
-            loaders: [
+            rules: [
+                { parser: { amd: false } },
                 {
                     test: /\.js$/,
-                    //exclude: /(node_modules|vendors)/,
-                    include: [srcPath],
+                    include: [
+                        paths.toAbsPath('src.assets/js')
+                    ],
                     loader: 'babel-loader',
-                    query: {
+                    options: {
                         cacheDirectory: true
                     }
                 }, {
@@ -82,18 +95,18 @@ module.exports = function (options) {
             ]
         },
         resolve: {
-            modulesDirectories: ['node_modules', options.assetsPath('src.vendors')]
+            modules: ['node_modules', paths.toAbsPath('src.assets/vendors')]
         }
     };
 };
 ```
 
-Next, create a `.babelrc` file in the project root and paste in these lines:
+Next, ensure you have a `.babelrc` file in the project root that looks something like this:
 
 ```JSON
 {
     "presets": [
-        ["es2015", {"loose": true, "modules": "commonjs"}]
+        ["es2015", {"loose": true, "modules": false}]
     ],
     "plugins" : [
         ["transform-runtime", {"polyfill": false, "regenerator": false }]
