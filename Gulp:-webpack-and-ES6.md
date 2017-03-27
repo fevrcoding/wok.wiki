@@ -284,8 +284,8 @@ Open `build/gulp-tasks/serve.js` and replace these lines:
 
 ```JavaScript
 gulp.watch([
-    assetsPath('src.js') + '/**/*.js',
-    '!' + assetsPath('src.js') + '/**/*.{spec,conf}.js'
+    paths.toPath('src.assets/js/**/*.js'),
+    '!' + paths.toPath('src.assets/js/**/*.{spec,conf}.js')
 ], ['scripts-watch']);
 ```
 
