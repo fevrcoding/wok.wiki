@@ -130,22 +130,24 @@ Replace existing `build/gulp-tasks/scripts.js` contents with:
  * ===============================
  */
 
-module.exports = function (gulp, $, options) {
+module.exports = (gulp, $, options) => {
 
-    var path = require('path'),
-        _ = require('lodash'),
-        webpackConfigDefault = require('../gulp-config/webpack.conf')(options),
-        webpack = require('webpack'),
-        webpackConfig,
-        compiler;
+    const path = require('path');
+    const _ = require('lodash');
+    const webpackConfigDefault = require('../gulp-config/webpack.conf')(options);
+    const paths = require('../gulp-config/paths');
+    const webpack = require('webpack');
+
+    let compiler;
+    let watcher;
 
     function getEntryPoints(cwd) {
-        var entryObj = {};
+        const entryObj = {};
 
-        require('glob').sync('./*.js', {
-            cwd: cwd
-        }).forEach(function (filepath) {
-            var entryId = path.basename(filepath, '.js');
+        require('glob').sync(`./${paths.get('js')}/*.js`, {
+            cwd
+        }).forEach((filepath) => {
+            const entryId = path.basename(filepath, '.js');
             entryObj[entryId] = [filepath];
         });
 
@@ -176,15 +178,15 @@ module.exports = function (gulp, $, options) {
         }
     }
 
-    webpackConfig = _.assign({}, webpackConfigDefault);
-    webpackConfig.entry = _.assign({}, webpackConfigDefault.entry, getEntryPoints(webpackConfigDefault.context));
+    const webpackConfig = _.assign({}, webpackConfigDefault);
 
+    webpackConfig.entry = _.assign({}, webpackConfigDefault.entry, getEntryPoints(webpackConfigDefault.context));
 
     compiler = webpack(webpackConfig);
 
 
-    gulp.task('scripts', function (done) {
-        compiler.run(function (err, stats) {
+    gulp.task('scripts', (done) => {
+        compiler.run((err, stats) => {
             compilerCallback(err, stats);
             if (stats && stats.hasErrors()) {
                 done('Error compiling');
@@ -194,26 +196,27 @@ module.exports = function (gulp, $, options) {
         });
     });
 
-    gulp.task('scripts:watch', function (done) {
+    gulp.task('scripts:watch', (done) => {
 
-        var notifier = $.notify({message: 'Scripts Compiled'}),
-            bs = require('browser-sync'),
-            del = require('del'),
-            browserSync = bs.has(options.buildHash) ? bs.get(options.buildHash) : null,
-            watcher;
+        const notifier = $.notify({ message: 'Scripts Compiled' });
+        const bs = require('browser-sync');
+        const del = require('del');
+        const browserSync = bs.has(options.buildHash) ? bs.get(options.buildHash) : null;
 
 
         function createWatcher(webpackCompiler) {
             return webpackCompiler.watch({
                 aggregateTimeout: 200,
                 poll: false
-            }, function (err, stats) {
+            }, (err, stats) => {
                 compilerCallback(err, stats);
                 if (stats && stats.hasErrors()) {
                     notifier.emit('error', new Error('Compilation error!'));
                 } else {
                     notifier.write('Scripts Compiled');
-                    browserSync && browserSync.reload();
+                    if (browserSync) {
+                        browserSync.reload();
+                    }
                 }
             });
         }
@@ -225,25 +228,24 @@ module.exports = function (gulp, $, options) {
 
         //force watching
         if (!options.isWatching) {
-            options.isWatching = true;
+            options.isWatching = true; //eslint-disable-line
         }
 
         watcher = createWatcher(compiler);
 
-        process.on('exit', function () {
+        process.on('exit', () => {
             watcher.close(done);
         });
 
 
-        gulp.watch('*.js', {cwd: webpackConfig.context}, function (event) {
-            var filePathFromSrc;
+        gulp.watch('*.js', { cwd: webpackConfig.context }, (event) => {
 
             //also delete removed entry point
             if (event.type === 'deleted') {
-                filePathFromSrc = path.relative(options.assetsPath('src.js'), event.path);
-                del.sync(path.resolve(options.assetsPath('dist.js'), filePathFromSrc));
+                const filePathFromSrc = path.relative(paths.toPath('src.assets/js'), event.path);
+                del.sync(path.resolve(paths.toPath('dist.assets/js'), filePathFromSrc));
                 //also external sourcemap
-                del.sync(path.resolve(options.assetsPath('dist.js'), filePathFromSrc + '.map'));
+                del.sync(path.resolve(paths.toPath('dist.assets/js'), filePathFromSrc + '.map'));
             }
 
             if (event.type === 'added' || event.type === 'deleted') {
