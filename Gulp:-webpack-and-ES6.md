@@ -5,7 +5,7 @@ This recipe will guide you through the installation and configuration of [webpac
 Install babel polyfill, core, and webpack and its babel loader
 
 ```
-yarn add babel-core babel-loader  babel-plugin-transform-runtime babel-preset-es2015 webpack json-loader --save-dev
+yarn add babel-core babel-loader  babel-plugin-transform-runtime babel-preset-env babel-preset-stage-2 webpack json-loader --save-dev
 yarn add babel-runtime babel-polyfill --save 
 ```
 
@@ -108,9 +108,18 @@ Next, ensure you have a `.babelrc` file in the project root that looks something
 ```JSON
 {
     "presets": [
-        ["es2015", {"loose": true, "modules": false}]
+        ["env", {
+            "modules": false,
+            "loose": true,
+            "useBuiltIns": false,
+            "targets": {
+                "browsers": ["> 1%", "last 2 versions", "not ie < 11"]
+            }
+        }],
+        "stage-2"
     ],
-    "plugins" : [
+
+    "plugins": [
         ["transform-runtime", {"polyfill": false, "regenerator": false }]
     ]
 }
@@ -269,9 +278,11 @@ This will register two tasks:
 * `gulp scripts`: one time script compilation
 * `gulp scripts:watch`: launch webpack in watch mode and live-reload browser on change. Will also watch for added / removed entry points
 
-## ES2015 support
+## ES2015+ support
 
-To polyfill unsupported ES2015 features you need to include at the top of the first encountered entry point the `babel-polyfill` file.
+You should remove from `application/views` files any reference to external polyfills (for example `<script defer src="https://cdnjs.cloudflare.com/ajax/libs/babel-polyfill/6.26.0/polyfill.min.js"></script>`).
+
+To polyfill unsupported ES2015+ features you need to include at the top of the first encountered entry point the `babel-polyfill` file.
 
 ```js
 //line 1 in application.js
