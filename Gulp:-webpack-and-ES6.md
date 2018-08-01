@@ -1,4 +1,4 @@
-This recipe will guide you through the installation and configuration of [webpack2](https://webpack.js.org/) and [Babel](https://babeljs.io/) (ES6) in the WOK workflow
+This recipe will guide you through the installation and configuration of [webpack4](https://webpack.js.org/) and [Babel](https://babeljs.io/) (ES6) in the WOK workflow
 
 ## Installation and Requirements
 
@@ -32,7 +32,7 @@ module.exports = (options) => {
         new webpack.DefinePlugin({
             __PRODUCTION__: options.production,
             __TARGET__: JSON.stringify(options.target),
-            __TARGET_HOST__: JSON.stringify(options.getDeployTarget(options.target) || {}),
+            __TARGET_HOST__: JSON.stringify(options.hosts[options.target] || {}),
             'process.env': {
                 'NODE_ENV': JSON.stringify(options.production ? 'production' : 'development') //eslint-disable-line quote-props
             }
@@ -43,13 +43,6 @@ module.exports = (options) => {
         plugins.push(
             new webpack.LoaderOptionsPlugin({
                 minimize: true
-            }),
-            new webpack.optimize.UglifyJsPlugin({
-                sourceMap: true,
-                compressor: {
-                    screw_ie8: true, //eslint-disable-line camelcase
-                    warnings: false
-                }
             }),
             new webpack.BannerPlugin({
                 banner: template(options.banners.application)(options),
@@ -69,6 +62,7 @@ module.exports = (options) => {
         },
         watch: !!options.isWatching,
         devtool: (options.production ? '#source-map' : '#cheap-module-source-map'),
+        mode: options.production ? "production" : "development",
         plugins,
         target: 'web',
         performance: {
